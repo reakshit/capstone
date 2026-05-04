@@ -1,0 +1,252 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .app { padding: 1rem 0; }
+  .hud { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .hud-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; }
+  .hud-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .hud-val { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .xp-bar-wrap { margin-bottom: 1.25rem; }
+  .xp-bar-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  .xp-bar-bg { background: var(--color-background-secondary); border-radius: 99px; height: 10px; overflow: hidden; }
+  .xp-bar-fill { height: 100%; border-radius: 99px; background: #639922; transition: width 0.4s ease; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+  .controls input[type=text] { flex: 1; min-width: 140px; }
+  .controls select { min-width: 100px; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.25rem; }
+  .badge { font-size: 12px; padding: 4px 10px; border-radius: 99px; border: 0.5px solid var(--color-border-tertiary); color: var(--color-text-secondary); background: var(--color-background-secondary); }
+  .badge.earned { background: #EAF3DE; color: #27500A; border-color: #97C459; }
+  .tasks { display: flex; flex-direction: column; gap: 8px; }
+  .task-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 0.85rem 1rem; display: flex; align-items: center; gap: 12px; transition: opacity 0.2s; }
+  .task-card.done { opacity: 0.5; }
+  .task-card.done .task-name { text-decoration: line-through; color: var(--color-text-secondary); }
+  .task-check { width: 20px; height: 20px; border-radius: 50%; border: 0.5px solid var(--color-border-secondary); cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; background: var(--color-background-secondary); transition: background 0.2s; }
+  .task-check.checked { background: #639922; border-color: #639922; color: #fff; }
+  .task-info { flex: 1; }
+  .task-name { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+  .task-meta { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+  .task-xp { font-size: 12px; font-weight: 500; padding: 3px 8px; border-radius: 99px; flex-shrink: 0; }
+  .xp-easy { background: #EAF3DE; color: #27500A; }
+  .xp-medium { background: #FAEEDA; color: #633806; }
+  .xp-hard { background: #FAECE7; color: #4A1B0C; }
+  .task-del { font-size: 14px; cursor: pointer; color: var(--color-text-secondary); padding: 2px 6px; border-radius: var(--border-radius-md); }
+  .task-del:hover { color: #E24B4A; background: #FCEBEB; }
+  .add-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .add-row input { flex: 1; min-width: 120px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #3B6D11; color: #C0DD97; font-size: 13px; padding: 8px 16px; border-radius: var(--border-radius-md); opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 9; }
+  .toast.show { opacity: 1; }
+  .empty { text-align: center; color: var(--color-text-secondary); font-size: 14px; padding: 2rem; }
+  .section-label { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .filter-btn { font-size: 12px; padding: 4px 12px; border-radius: 99px; border: 0.5px solid var(--color-border-secondary); background: transparent; cursor: pointer; color: var(--color-text-secondary); }
+  .filter-btn.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); }
+  .streak-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; background: #FAEEDA; color: #633806; border-radius: 99px; padding: 3px 10px; }
+</style>
+
+<div class="app">
+  <h2 style="sr-only">Gamified Task Manager</h2>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div>
+      <div style="font-size:18px;font-weight:500;color:var(--color-text-primary)" id="level-label">Level 1 — Apprentice</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px" id="streak-wrap"></div>
+    </div>
+    <div style="font-size:22px;font-weight:500;color:var(--color-text-primary)" id="avatar-emoji">🌱</div>
+  </div>
+
+  <div class="xp-bar-wrap">
+    <div class="xp-bar-meta">
+      <span id="xp-label">0 / 100 XP</span>
+      <span id="next-level-label">Next: Scholar</span>
+    </div>
+    <div class="xp-bar-bg"><div class="xp-bar-fill" id="xp-bar" style="width:0%"></div></div>
+  </div>
+
+  <div class="hud">
+    <div class="hud-card"><div class="hud-label">Total XP</div><div class="hud-val" id="total-xp">0</div></div>
+    <div class="hud-card"><div class="hud-label">Completed</div><div class="hud-val" id="done-count">0</div></div>
+    <div class="hud-card"><div class="hud-label">Active</div><div class="hud-val" id="active-count">0</div></div>
+    <div class="hud-card"><div class="hud-label">Streak</div><div class="hud-val" id="streak-count">0</div></div>
+  </div>
+
+  <div class="section-label">Badges</div>
+  <div class="badge-row" id="badge-row"></div>
+
+  <div class="section-label">Add quest</div>
+  <div class="add-row">
+    <input type="text" id="task-input" placeholder="Enter your quest..." />
+    <select id="diff-select">
+      <option value="easy">Easy (+20 XP)</option>
+      <option value="medium" selected>Medium (+50 XP)</option>
+      <option value="hard">Hard (+100 XP)</option>
+    </select>
+    <select id="cat-select">
+      <option value="Study">Study</option>
+      <option value="Health">Health</option>
+      <option value="Work">Work</option>
+      <option value="Personal">Personal</option>
+    </select>
+    <button onclick="addTask()">+ Add</button>
+  </div>
+
+  <div class="section-label">Quests</div>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+    <input type="text" id="search-input" placeholder="Search quests..." style="flex:1;min-width:120px;" oninput="render()" />
+    <div class="filter-row" style="margin:0">
+      <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn" onclick="setFilter('active',this)">Active</button>
+      <button class="filter-btn" onclick="setFilter('done',this)">Done</button>
+      <button class="filter-btn" onclick="setFilter('easy',this)">Easy</button>
+      <button class="filter-btn" onclick="setFilter('medium',this)">Medium</button>
+      <button class="filter-btn" onclick="setFilter('hard',this)">Hard</button>
+    </div>
+  </div>
+
+  <div class="tasks" id="task-list"></div>
+  <div class="empty" id="empty-msg" style="display:none">No quests found. Add one above!</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const XP = { easy: 20, medium: 50, hard: 100 };
+const LEVELS = [
+  { min: 0, name: 'Apprentice', next: 'Scholar', emoji: '🌱', cap: 100 },
+  { min: 100, name: 'Scholar', next: 'Warrior', emoji: '📚', cap: 300 },
+  { min: 300, name: 'Warrior', next: 'Champion', emoji: '⚔️', cap: 600 },
+  { min: 600, name: 'Champion', next: 'Legend', emoji: '🛡️', cap: 1000 },
+  { min: 1000, name: 'Legend', next: 'MAX', emoji: '👑', cap: 1000 },
+];
+const BADGES = [
+  { id: 'first', label: '🥇 First Quest', desc: 'Complete 1 task', check: s => s.done >= 1 },
+  { id: 'five', label: '🔥 On Fire', desc: 'Complete 5 tasks', check: s => s.done >= 5 },
+  { id: 'ten', label: '💎 Gem Collector', desc: 'Complete 10 tasks', check: s => s.done >= 10 },
+  { id: 'hard', label: '🦾 Hard Mode', desc: 'Complete a hard quest', check: s => s.hardDone >= 1 },
+  { id: 'xp500', label: '⚡ 500 XP Club', desc: 'Earn 500 XP', check: s => s.xp >= 500 },
+  { id: 'streak3', label: '🎯 3-Day Streak', desc: '3+ day streak', check: s => s.streak >= 3 },
+];
+
+let tasks = JSON.parse(localStorage.getItem('gqm_tasks') || '[]');
+let streak = parseInt(localStorage.getItem('gqm_streak') || '0');
+let filter = 'all';
+
+function save() { try { localStorage.setItem('gqm_tasks', JSON.stringify(tasks)); localStorage.setItem('gqm_streak', streak); } catch(e){} }
+
+function getStats() {
+  const done = tasks.filter(t => t.done);
+  return {
+    xp: done.reduce((a, t) => a + XP[t.diff], 0),
+    done: done.length,
+    hardDone: done.filter(t => t.diff === 'hard').length,
+    streak,
+  };
+}
+
+function getLevel(xp) {
+  let lv = LEVELS[0];
+  for (const l of LEVELS) { if (xp >= l.min) lv = l; }
+  return lv;
+}
+
+function addTask() {
+  const name = document.getElementById('task-input').value.trim();
+  if (!name) return;
+  tasks.unshift({ id: Date.now(), name, diff: document.getElementById('diff-select').value, cat: document.getElementById('cat-select').value, done: false });
+  document.getElementById('task-input').value = '';
+  save(); render();
+}
+
+function toggleTask(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  t.done = !t.done;
+  if (t.done) {
+    streak++;
+    showToast(`+${XP[t.diff]} XP earned! Quest complete!`);
+  }
+  save(); render();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(x => x.id !== id);
+  save(); render();
+}
+
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function render() {
+  const stats = getStats();
+  const lv = getLevel(stats.xp);
+  const lvIdx = LEVELS.indexOf(lv);
+  const nextLv = LEVELS[Math.min(lvIdx + 1, LEVELS.length - 1)];
+  const prevXp = lv.min;
+  const capXp = lv === LEVELS[LEVELS.length - 1] ? stats.xp : nextLv.min;
+  const pct = lv === LEVELS[LEVELS.length - 1] ? 100 : Math.min(100, Math.round((stats.xp - prevXp) / (capXp - prevXp) * 100));
+
+  document.getElementById('level-label').textContent = `Level ${lvIdx + 1} — ${lv.name}`;
+  document.getElementById('avatar-emoji').textContent = lv.emoji;
+  document.getElementById('xp-bar').style.width = pct + '%';
+  document.getElementById('xp-label').textContent = `${stats.xp} / ${capXp} XP`;
+  document.getElementById('next-level-label').textContent = lv.next !== 'MAX' ? `Next: ${lv.next}` : 'Max level!';
+  document.getElementById('total-xp').textContent = stats.xp;
+  document.getElementById('done-count').textContent = stats.done;
+  document.getElementById('active-count').textContent = tasks.filter(t => !t.done).length;
+  document.getElementById('streak-count').textContent = streak;
+
+  const badgeRow = document.getElementById('badge-row');
+  badgeRow.innerHTML = BADGES.map(b => {
+    const earned = b.check(stats);
+    return `<div class="badge ${earned ? 'earned' : ''}" title="${b.desc}">${b.label}</div>`;
+  }).join('');
+
+  const search = document.getElementById('search-input').value.toLowerCase();
+  let visible = tasks.filter(t => {
+    if (search && !t.name.toLowerCase().includes(search)) return false;
+    if (filter === 'active') return !t.done;
+    if (filter === 'done') return t.done;
+    if (filter === 'easy' || filter === 'medium' || filter === 'hard') return t.diff === filter;
+    return true;
+  });
+
+  const list = document.getElementById('task-list');
+  const empty = document.getElementById('empty-msg');
+  if (!visible.length) { list.innerHTML = ''; empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  list.innerHTML = visible.map(t => `
+    <div class="task-card ${t.done ? 'done' : ''}">
+      <div class="task-check ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</div>
+      <div class="task-info">
+        <div class="task-name">${t.name}</div>
+        <div class="task-meta">${t.cat} &middot; ${t.diff.charAt(0).toUpperCase() + t.diff.slice(1)}</div>
+      </div>
+      <span class="task-xp xp-${t.diff}">+${XP[t.diff]} XP</span>
+      <span class="task-del" onclick="deleteTask(${t.id})">✕</span>
+    </div>
+  `).join('');
+}
+
+document.getElementById('task-input').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+if (!tasks.length) {
+  tasks = [
+    { id: 1, name: 'Complete React project setup', diff: 'medium', cat: 'Study', done: false },
+    { id: 2, name: 'Read 20 pages of a book', diff: 'easy', cat: 'Personal', done: false },
+    { id: 3, name: 'Build Redux integration', diff: 'hard', cat: 'Study', done: false },
+  ];
+}
+
+render();
+</script>
